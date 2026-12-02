@@ -107,6 +107,43 @@ To run the script, update `local_sam3_dir`, `input_dir`, and `save_dir` to match
 
 Please use the JSON files matching the input dataset, image split, and temporal directory (`A`/`B`). These files contain **class-agnostic automatic mask proposals**, **not** the final Stage I change pseudo-labels or ground-truth annotations. Text-guided semantic masks are generated separately using the default SAM3 text-prompt inference settings and are not included in these JSON files.
 
+### Stage I Inference Demo
+
+We provide a **runnable Stage I inference demo** based on the optimized implementation, together with three sample pairs of bitemporal images and their corresponding pre-generated SAM3 automatic mask JSON files. The demo performs Stage I change pseudo-label generation without training or ground-truth inputs.
+
+**Inference script:** [`stage1/demo_stage1.py`](stage1/demo_stage1.py)  
+**Sample inputs:** [`stage1/examples/`](stage1/examples/)
+
+The example directory is organized as follows:
+
+```text
+stage1/examples/
+├── A/              # T1 images: img1.png, img2.png, img3.png
+├── B/              # T2 images: img1.png, img2.png, img3.png
+└── JSON/
+    ├── A/         # Pre-generated automatic masks for T1
+    └── B/         # Pre-generated automatic masks for T2
+```
+
+**Run the example:** Install the required Python dependencies and prepare the SAM3 and DINOv3 checkpoints and the local DINOv3 repository. Then, from the repository root, run the following command (replace the placeholder paths with your own):
+
+```bash
+python stage1/demo_stage1.py \
+  --input_image_1 stage1/examples/A \
+  --input_image_2 stage1/examples/B \
+  --auto_mask_dir_a stage1/examples/JSON/A \
+  --auto_mask_dir_b stage1/examples/JSON/B \
+  --sam3_checkpoint /path/to/sam3.pt \
+  --sam3_bpe_path stage1/sam3/assets/bpe_simple_vocab_16e6.txt.gz \
+  --dinov3_repo /path/to/dinov3 \
+  --dinov3_checkpoint /path/to/dinov3_vitl16_pretrain_sat493m-eadcf0ff.pth \
+  --output_dir stage1/outputs/demo_results
+```
+
+The predicted binary change masks are saved in `stage1/outputs/demo_results/` with the same filenames as the input images. The supplied JSON files are intermediate **automatic mask proposals**, not ground-truth labels or final predictions; SAM3 text-guided masks are generated during inference.
+
+The current demo provides a **building change detection** example using the `house` text prompt. It is a runnable Stage I example, not a claim that a single script reproduces every dataset and category configuration in the paper. Model checkpoints and the DINOv3 repository must be obtained separately; adjust paths and install dependencies according to your environment. On Windows PowerShell, enter the command on one line or use PowerShell line continuation instead of Bash backslashes.
+
 ## Stage II Reproducibility Details
 
 Detailed configurations for the two Stage II training phases are provided in:
@@ -123,8 +160,6 @@ The pretrained ResNet-18 V1c weights (`resnet18_v1c.pth`, 44.7 MB) can be downlo
 ```text
 checkpoint/resnet18_v1c.pth
 ```
-
-
 
 ## Citation
 
