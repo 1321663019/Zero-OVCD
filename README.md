@@ -144,22 +144,93 @@ The predicted binary change masks are saved in `stage1/outputs/demo_results/` wi
 
 Users can adapt the Stage I inference demo to different types of remote sensing images and target categories by adjusting the relevant configurations.
 
-## Stage II Reproducibility Details
-
-Detailed configurations for the two Stage II training phases are provided in:
-
-- **Warm-up Training:** [`configs/stage2/warmup_training/changerex_warmup.py`](configs/stage2/warmup_training/changerex_warmup.py)
-- **High-Agreement Sample Training:** [`configs/stage2/high_agreement_sample_training/changerex_high_agreement.py`](configs/stage2/high_agreement_sample_training/changerex_high_agreement.py)
+## Stage II
 
 ### Initialization
 
-ChangerEx uses a ResNet-18 V1c backbone initialized from the pretrained `resnet18_v1c.pth` weights. Both Stage II training phases use the same initialization setting, while the high-agreement sample training phase is independently reinitialized without loading a warm-up checkpoint.
+ChangerEx uses a ResNet-18 V1c backbone initialized from the pretrained `resnet18_v1c.pth` weights. Both Stage II training phases use the same pretrained initialization, while high-agreement sample training is independently initialized rather than resumed from a warm-up checkpoint.
 
-The pretrained ResNet-18 V1c weights (`resnet18_v1c.pth`, 44.7 MB) can be downloaded from [Google Drive](https://drive.google.com/file/d/16aVDA0B1CBx9Pk8tzBA8b--RzL5VVGpR/view?usp=drive_link) and should be placed at:
+The pretrained ResNet-18 V1c weights (`resnet18_v1c.pth`, 44.7 MB) can be downloaded from [Google Drive](https://drive.google.com/file/d/16aVDA0B1CBx9Pk8tzBA8b--RzL5VVGpR/view?usp=drive_link). The demo's default path is:
 
 ```text
-checkpoint/resnet18_v1c.pth
+stage2/checkpoint/resnet18_v1c.pth
 ```
+
+### Stage II Training and Inference Demo
+
+We provide a **runnable Stage II training and inference demo** for Zero-OVCD, covering pseudo-label learning and prediction fusion.
+
+**Demo script:** [`stage2/demo_stage2.py`](stage2/demo_stage2.py)
+
+The bundled example uses ChangerEx and provides a LEVIR-CD configuration. Prepare the bitemporal images and Stage I pseudo-labels as follows:
+
+```text
+LEVIRCD/
+├── train/
+│   ├── A/
+│   ├── B/
+│   └── pseudolabel/
+├── val/
+│   ├── A/
+│   ├── B/
+│   └── pseudolabel/
+└── test/
+    ├── A/
+    ├── B/
+    └── pseudolabel/
+```
+
+The images and pseudo-labels must be `.png` files with matching filenames within each split. The `pseudolabel` directories contain **Stage I predictions, not ground-truth annotations**; the demo also accepts `label` as an alternative pseudo-label directory name. Filenames must also be unique across the training and validation splits because those splits are merged for checkpoint prediction.
+
+**Run the example:** Install the required Open-CD/OpenMMLab dependencies and prepare the pretrained backbone weights. Set the dataset, output, pretrained-weight, training-configuration, and checkpoint paths in `parse_arguments()` of `stage2/demo_stage2.py` to match your environment. The default Windows paths are examples and must be updated as needed. From the repository root, execute these steps in order:
+
+```bash
+# 1. Warm-up training
+python stage2/demo_stage2.py --step train-warmup
+
+# 2. Predict train and val using the selected warm-up checkpoints
+python stage2/demo_stage2.py --step predict-warmup
+
+# 3. Update pseudo-labels and prepare high-agreement training/validation data
+python stage2/demo_stage2.py --step postprocess
+
+# 4. Independently initialized high-agreement sample training
+python stage2/demo_stage2.py --step train-high
+
+# 5. Predict test using the selected high-agreement checkpoints
+python stage2/demo_stage2.py --step predict-final
+
+# 6. Fuse test predictions with the Stage I test pseudo-labels
+python stage2/demo_stage2.py --step vote-final
+```
+
+After each training phase, enter the **three selected record-improving checkpoint paths** in `warmup_checkpoints` or `high_checkpoints` before the corresponding prediction step. These are **two different checkpoint groups**; the filenames in the script are placeholders. The shared checkpoint count is controlled by `num_checkpoints` (default: `3`). Keep `work_dir` unchanged between steps.
+
+The bundled training configuration uses AdamW with learning rate `0.001`, weight decay `0.05`, and batch size `16`. The warm-up phase is configured for `20,000` iterations, and high-agreement sample training has a maximum of `60,000` iterations, with validation every `500` iterations. The original RE training loop retains conditional early stopping in the high-agreement phase, so the maximum is not necessarily reached.
+
+During `predict-warmup`, the demo automatically merges the training and validation images and their Stage I pseudo-labels under `<work_dir>/all/` and exports predictions to `all1/`, `all2/`, and `all3/`. The `postprocess` step creates `allre/` (updated pseudo-labels), `clean/`, `noisy/`, `train_label/`, and `val_label/`, and prepares the high-agreement training dataset under `<work_dir>/data/high/`. **None of these intermediate directory paths needs to be configured separately.** The final binary change masks are saved in `<work_dir>/final/prediction/`.
+
+### Reusable Stage II Post-processing Scripts
+
+The three main post-processing operations are also provided as **independently runnable utilities**. All three reuse the same functions in [`stage2/postprocess.py`](stage2/postprocess.py) as the complete demo:
+
+- **Pseudo-label updating:** [`stage2/utils/update_pseudo_labels.py`](stage2/utils/update_pseudo_labels.py) — applies pixel-wise voting to the selected checkpoint predictions and the Stage I pseudo-labels.
+- **High-agreement sample selection:** [`stage2/utils/select_high_agreement.py`](stage2/utils/select_high_agreement.py) — scores checkpoint predictions against the original pseudo-labels and identifies high-agreement samples.
+- **Training/validation split:** [`stage2/utils/split_train_val.py`](stage2/utils/split_train_val.py) — divides the selected samples into updated training and validation label sets.
+
+Run the utilities in this order once the required prediction masks are available:
+
+```bash
+python stage2/utils/update_pseudo_labels.py
+python stage2/utils/select_high_agreement.py
+python stage2/utils/split_train_val.py
+```
+
+By default, the utilities read and write the corresponding folders under `<work_dir>/all/`. Set their `work_dir` to your workspace, or supply the optional input/output directory arguments when using a different layout. These standalone utilities operate on aligned binary change-mask PNG files; the complete six-step demo additionally assembles the second-phase training dataset.
+
+**ChangerEx is the reference change detector in the runnable demo, not a required architecture for Stage II.** The pseudo-label updating and high-agreement sample selection procedures can be used with predictions from other change detection models, provided that their outputs have matching filenames and spatial dimensions. Using another detector in the complete workflow requires adapting its training and inference configuration accordingly.
+
+Users can adapt the Stage II training and inference demo to different types of remote sensing images and target categories by adjusting the relevant configurations.
 
 ## Citation
 
