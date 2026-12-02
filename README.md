@@ -142,7 +142,7 @@ python stage1/demo_stage1.py \
 
 The predicted binary change masks are saved in `stage1/outputs/demo_results/` with the same filenames as the input images. The supplied JSON files are intermediate **automatic mask proposals**, not ground-truth labels or final predictions; SAM3 text-guided masks are generated during inference.
 
-The Stage I inference demo provides a runnable example of **building change detection** using the text prompt `house`. Users can also apply the framework to other target categories by preparing corresponding bitemporal images and adjusting the text prompts and related configurations.
+The provided demo can also be adapted to other target categories by using corresponding bitemporal images and adjusting the relevant configurations.
 
 ## Stage II Reproducibility Details
 
