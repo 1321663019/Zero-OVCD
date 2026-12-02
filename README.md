@@ -142,7 +142,7 @@ python stage1/demo_stage1.py \
 
 The predicted binary change masks are saved in `stage1/outputs/demo_results/` with the same filenames as the input images. The supplied JSON files are intermediate **automatic mask proposals**, not ground-truth labels or final predictions; SAM3 text-guided masks are generated during inference.
 
-The provided demo can also be adapted to other target categories by using corresponding bitemporal images and adjusting the relevant configurations.
+Users can adapt the Stage I inference demo to different types of remote sensing images and target categories by adjusting the relevant configurations.
 
 ## Stage II Reproducibility Details
 
