@@ -142,7 +142,7 @@ python stage1/demo_stage1.py \
 
 The predicted binary change masks are saved in `stage1/outputs/demo_results/` with the same filenames as the input images. The supplied JSON files are intermediate **automatic mask proposals**, not ground-truth labels or final predictions; SAM3 text-guided masks are generated during inference.
 
-The current demo provides a **building change detection** example using the `house` text prompt. It is a runnable Stage I example, not a claim that a single script reproduces every dataset and category configuration in the paper. Model checkpoints and the DINOv3 repository must be obtained separately; adjust paths and install dependencies according to your environment. On Windows PowerShell, enter the command on one line or use PowerShell line continuation instead of Bash backslashes.
+The Stage I inference demo provides a runnable example of **building change detection** using the text prompt `house`. Users can also apply the framework to other target categories by preparing corresponding bitemporal images and adjusting the text prompts and related configurations.
 
 ## Stage II Reproducibility Details
 
