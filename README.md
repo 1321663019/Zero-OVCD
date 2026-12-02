@@ -212,13 +212,13 @@ After each training phase, enter the **three selected record-improving checkpoin
 
 ### Reusable Stage II Post-processing Scripts
 
-The three main post-processing operations are also provided as **independently runnable utilities**. All three reuse the same functions in [`stage2/postprocess.py`](stage2/postprocess.py) as the complete demo:
+**ChangerEx is the reference change detector in the runnable demo, not a required architecture for Stage II.** To facilitate use with other change detection models, we provide three independently runnable post-processing scripts, which reuse the functions in [`stage2/postprocess.py`](stage2/postprocess.py):
 
 - **Pseudo-label updating:** [`stage2/utils/update_pseudo_labels.py`](stage2/utils/update_pseudo_labels.py) — applies pixel-wise voting to the selected checkpoint predictions and the Stage I pseudo-labels.
 - **High-agreement sample selection:** [`stage2/utils/select_high_agreement.py`](stage2/utils/select_high_agreement.py) — scores checkpoint predictions against the original pseudo-labels and identifies high-agreement samples.
 - **Training/validation split:** [`stage2/utils/split_train_val.py`](stage2/utils/split_train_val.py) — divides the selected samples into updated training and validation label sets.
 
-Run the utilities in this order once the required prediction masks are available:
+Run the scripts in order after preparing the required prediction masks:
 
 ```bash
 python stage2/utils/update_pseudo_labels.py
@@ -226,11 +226,9 @@ python stage2/utils/select_high_agreement.py
 python stage2/utils/split_train_val.py
 ```
 
-By default, the utilities read and write the corresponding folders under `<work_dir>/all/`. Set their `work_dir` to your workspace, or supply the optional input/output directory arguments when using a different layout. These standalone utilities operate on aligned binary change-mask PNG files; the complete six-step demo additionally assembles the second-phase training dataset.
+Adjust the relevant paths to match your environment.
 
-**ChangerEx is the reference change detector in the runnable demo, not a required architecture for Stage II.** The pseudo-label updating and high-agreement sample selection procedures can be used with predictions from other change detection models, provided that their outputs have matching filenames and spatial dimensions. Using another detector in the complete workflow requires adapting its training and inference configuration accordingly.
-
-Users can adapt the Stage II training and inference demo to different types of remote sensing images and target categories by adjusting the relevant configurations.
+Users can adapt the Stage II training and inference demo to different types of remote sensing images, target categories, and change detection models by adjusting the relevant configurations.
 
 ## Citation
 
